@@ -14,6 +14,16 @@ spec:
   - name: v1alpha1
     referenceable: true
     served: true
+    additionalPrinterColumns:
+    - name: CHART
+      type: string
+      jsonPath: .spec.parameters.helm.chart.name
+    - name: CHART-VERSION
+      type: string
+      jsonPath: .spec.parameters.helm.chart.version
+    - name: DB-SECRET
+      type: string
+      jsonPath: .spec.parameters.passwordSecretRef.name
     schema:
       openAPIV3Schema:
         description: App is the Schema for the App API.
