@@ -81,7 +81,7 @@ _items = [
                     apiVersion = "aws.platform.upbound.io/v1alpha1"
                     kind = "Network"
                     metadata = {
-                        name = "configuration-aws-network"
+                        name = "configuration-app-network"
                         namespace = "default"
                     }
                     spec = {
