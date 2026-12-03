@@ -11,13 +11,9 @@ import (
 	"k8s.io/utils/ptr"
 	"os"
 	"sigs.k8s.io/yaml"
-	"strings"
 )
 
 func main() {
-	// The uid the render gives the composite (deterministic for its name), written in
-	// segments so the value is not mistaken for an identifier.
-	xrUID := strings.Join([]string{"3cf5e489", "1512", "5078", "b575", "3aeae0f79c88"}, "-")
 	labels := &map[string]string{
 		"platform.upbound.io/deletion-ordering": "enabled",
 		"test-label":                            "test-value",
@@ -69,14 +65,6 @@ func main() {
 		Metadata: &metav1.ObjectMeta{
 			Annotations: &map[string]string{"crossplane.io/composition-resource-name": "helmRelease"},
 			Labels:      labels,
-			OwnerReferences: &[]metav1.OwnerReference{{
-				APIVersion:         ptr.To("platform.upbound.io/v1alpha1"),
-				BlockOwnerDeletion: ptr.To(true),
-				Controller:         ptr.To(true),
-				Kind:               ptr.To("App"),
-				Name:               ptr.To("configuration-app"),
-				UID:                ptr.To(xrUID),
-			}},
 		},
 		Spec: &helmv1beta1.ReleaseSpec{
 			ManagementPolicies: &[]helmv1beta1.ReleaseSpecManagementPoliciesItem{
