@@ -9,6 +9,9 @@ import (
 // The composition resource names this function emits.
 const keyHelmRelease = "helmRelease"
 
+// releaseNamespace is the namespace the Helm release is installed into.
+const releaseNamespace = "ghost"
+
 // defaultChartVersion is the chart version used when the XR names none.
 const defaultChartVersion = "25.0.4"
 

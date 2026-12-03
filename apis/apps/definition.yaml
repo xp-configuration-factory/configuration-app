@@ -93,3 +93,22 @@ spec:
                     required:
                       - namespace
                       - name
+          status:
+            type: object
+            description: Observed state of the App, set by the composition.
+            properties:
+              releaseName:
+                type: string
+                description: Name of the Helm release, as observed on the composed Release. Unset until the Release exists.
+              releaseNamespace:
+                type: string
+                description: Namespace the Helm release is installed into.
+              chart:
+                type: string
+                description: Name of the deployed Helm chart.
+              chartVersion:
+                type: string
+                description: Version of the deployed Helm chart.
+              releaseState:
+                type: string
+                description: State of the Helm release as reported by Helm, for example deployed or failed. Unset until the release has been observed.

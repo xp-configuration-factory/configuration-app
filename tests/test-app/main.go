@@ -54,6 +54,13 @@ func main() {
 				ProviderConfigName: ptr.To("uptest"),
 			},
 		},
+		// The composition reports the chart it deploys; the release name and
+		// state appear once the Release is observed.
+		Status: &platformv1alpha1.AppStatus{
+			Chart:            ptr.To("ghost"),
+			ChartVersion:     ptr.To("25.0.4"),
+			ReleaseNamespace: ptr.To("ghost"),
+		},
 	}
 
 	release := helmv1beta1.Release{
