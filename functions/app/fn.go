@@ -61,7 +61,57 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 		response.Fatal(rsp, errors.Wrap(err, "cannot set desired composed resources"))
 		return rsp, nil
 	}
+
+	observed, err := request.GetObservedComposedResources(req)
+	if err != nil {
+		response.Fatal(rsp, errors.Wrap(err, "cannot get observed composed resources"))
+		return rsp, nil
+	}
+	dxr, err := request.GetDesiredCompositeResource(req)
+	if err != nil {
+		response.Fatal(rsp, errors.Wrap(err, "cannot get desired composite resource"))
+		return rsp, nil
+	}
+	for path, value := range status(p, observed[keyHelmRelease].Resource) {
+		if err := dxr.Resource.SetValue(path, value); err != nil {
+			response.Fatal(rsp, errors.Wrapf(err, "cannot set %s", path))
+			return rsp, nil
+		}
+	}
+	if err := response.SetDesiredCompositeResource(rsp, dxr); err != nil {
+		response.Fatal(rsp, errors.Wrap(err, "cannot set desired composite resource"))
+		return rsp, nil
+	}
 	return rsp, nil
+}
+
+// status is what the XR reports, by field path. The chart and the namespace
+// come from what the function composes; the release name and state come from
+// the observed Release, and are left out until it has been observed.
+func status(p *parameters, observed *composed.Unstructured) map[string]any {
+	s := map[string]any{
+		"status.releaseNamespace": releaseNamespace,
+		"status.chartVersion":     p.chartVersion,
+	}
+	if p.chartName != nil {
+		s["status.chart"] = *p.chartName
+	}
+	if observed == nil {
+		return s
+	}
+	// provider-helm names the Helm release after the external name, which
+	// defaults to the Release's own name.
+	name := observed.GetAnnotations()["crossplane.io/external-name"]
+	if name == "" {
+		name = observed.GetName()
+	}
+	if name != "" {
+		s["status.releaseName"] = name
+	}
+	if state, err := observed.GetString("status.atProvider.state"); err == nil && state != "" {
+		s["status.releaseState"] = state
+	}
+	return s
 }
 
 // convertViaJSON converts between the generated models, which are not

@@ -88,7 +88,7 @@ func helmRelease(p *parameters) *helmv1beta1.Release {
 					Repository: p.chartRepo,
 					Version:    ptr.To(p.chartVersion),
 				},
-				Namespace: ptr.To("ghost"),
+				Namespace: ptr.To(releaseNamespace),
 				Set: &[]helmv1beta1.ReleaseSpecForProviderSetItem{
 					p.secretSet("externalDatabase.host", "host"),
 					p.secretSet("externalDatabase.user", "username"),

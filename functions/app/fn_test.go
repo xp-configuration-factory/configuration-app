@@ -243,3 +243,51 @@ func TestFatal(t *testing.T) {
 		})
 	}
 }
+
+// The XR reports the chart it deploys; the release name and state are added
+// from the observed Release.
+func TestStatus(t *testing.T) {
+	cases := map[string]struct {
+		observed string
+		want     map[string]any
+	}{
+		"NotObserved": {
+			want: map[string]any{"chart": "ghost", "chartVersion": "1.2.3", "releaseNamespace": "ghost"},
+		},
+		"ObservedByName": {
+			observed: `{"apiVersion":"helm.m.crossplane.io/v1beta1","kind":"Release","metadata":{"name":"a-x7k2"},"status":{"atProvider":{"state":"deployed"}}}`,
+			want: map[string]any{
+				"chart": "ghost", "chartVersion": "1.2.3", "releaseNamespace": "ghost",
+				"releaseName": "a-x7k2", "releaseState": "deployed",
+			},
+		},
+		"ObservedByExternalName": {
+			observed: `{"apiVersion":"helm.m.crossplane.io/v1beta1","kind":"Release","metadata":{"name":"a-x7k2","annotations":{"crossplane.io/external-name":"blog"}}}`,
+			want: map[string]any{
+				"chart": "ghost", "chartVersion": "1.2.3", "releaseNamespace": "ghost",
+				"releaseName": "blog",
+			},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			req := &fnv1.RunFunctionRequest{
+				Observed: &fnv1.State{Composite: &fnv1.Resource{Resource: resource.MustStructJSON(xrJSON("", `{"helm":{`+chart+`},`+secret+`}`))}},
+			}
+			if tc.observed != "" {
+				req.Observed.Resources = map[string]*fnv1.Resource{keyHelmRelease: {Resource: resource.MustStructJSON(tc.observed)}}
+			}
+			rsp, err := (&Function{log: logging.NewNopLogger()}).RunFunction(context.Background(), req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if f := fatals(rsp); len(f) != 0 {
+				t.Fatalf("fatal results: %q", f)
+			}
+			got := rsp.GetDesired().GetComposite().GetResource().AsMap()["status"]
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("status (-want, +got):\n%s", diff)
+			}
+		})
+	}
+}
