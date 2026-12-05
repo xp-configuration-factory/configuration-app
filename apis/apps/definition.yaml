@@ -86,7 +86,7 @@ spec:
                     properties:
                       namespace:
                         type: string
-                        description: Namespace of the Secret holding the database credentials. The composition does not currently use this value when it renders the Helm release.
+                        description: Ignored. The composition does not read this value; the Secret holding the database credentials is always read from the namespace of the App (the XR).
                       name:
                         type: string
                         description: Name of the Secret holding the database credentials. It must contain the keys host, username and password, which the Helm release reads as the external database host, user and password.
