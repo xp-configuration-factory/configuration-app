@@ -3,6 +3,8 @@ kind: Project
 metadata:
   name: configuration-app
 spec:
+  crossplane:
+    version: '>=v2.0.0'
   dependsOn:
   - apiVersion: pkg.crossplane.io/v1
     kind: Provider
