@@ -32,7 +32,7 @@ func main() {
 				},
 				PasswordSecretRef: &platformv1alpha1.AppSpecParametersPasswordSecretRef{
 					Namespace: ptr.To("default"),
-					Name:      ptr.To("configuration-aws-database-mariadb-sql"),
+					Name:      ptr.To("configuration-app-mariadb-sql"),
 				},
 				ProviderConfigName: ptr.To("configuration-app"),
 			},
@@ -49,7 +49,7 @@ func main() {
 	}
 	manifests := resourcesToItems[metav1alpha1.E2ETestSpecManifestsItem](
 		app,
-		xr("aws.platform.upbound.io/v1alpha1", "SQLInstance", "configuration-aws-database-mariadb", map[string]any{
+		xr("aws.platform.upbound.io/v1alpha1", "SQLInstance", "configuration-app-mariadb", map[string]any{
 			"region":               "us-west-2",
 			"engine":               "mariadb",
 			"engineVersion":        "11.8.3",
@@ -61,7 +61,7 @@ func main() {
 			},
 			"networkRef": map[string]any{"id": "configuration-app"},
 		}),
-		xr("aws.platform.upbound.io/v1alpha1", "EKS", "configuration-aws-eks", map[string]any{
+		xr("aws.platform.upbound.io/v1alpha1", "EKS", "configuration-app-eks", map[string]any{
 			"id":      "configuration-app",
 			"region":  "us-west-2",
 			"version": "1.34",
