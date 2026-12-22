@@ -22,6 +22,12 @@ In this specific configuration, the API contains:
 - Alternatively, install the Configuration from the [Upbound Marketplace](https://marketplace.upbound.io/configurations/upbound/configuration-app)
 - Check [examples](/examples/) for example XR(Composite Resource)
 
+## Deletion ordering
+
+An Ingress (if enabled) owns a cloud load balancer that its controller, e.g. the AWS Load Balancer Controller, deletes behind a finalizer. Label the App `platform.upbound.io/deletion-ordering: enabled` to have deleting the App wait until the Ingress is gone, also with `helm.wait: false`. The composition then adds an observe-only `Object` on the Ingress, through the cluster's kubernetes `ProviderConfig` (same name as `providerConfigName`; [configuration-aws-eks](https://github.com/upbound/configuration-aws-eks) creates both and keeps the cluster until they're unused), and keeps the Release until it is gone.
+
+The label also keeps the cluster until the chart's persistent volume is deleted. Helm deletes the PVC, but the CSI driver deletes the volume (e.g. an EBS volume) only once the pod is gone and the volume detached. An observe-only `Object` on the PVC finds its PersistentVolume, and a gate on that PV (`Observe`, `Delete`) makes deleting the App wait until the volume is deleted. The App is ready once the PVC is bound. The CSI driver must outlive the gate too, so the cluster's composition has to keep it while its ProviderConfigs are in use.
+
 ## Testing
 
 The configuration can be tested using:

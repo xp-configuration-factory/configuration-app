@@ -19,6 +19,8 @@ func main() {
 		Metadata: &metav1.ObjectMeta{
 			Name:      ptr.To("configuration-app"),
 			Namespace: ptr.To("default"),
+			// Composes the teardown gates.
+			Labels: &map[string]string{"platform.upbound.io/deletion-ordering": "enabled"},
 		},
 		Spec: &platformv1alpha1.AppSpec{
 			Parameters: &platformv1alpha1.AppSpecParameters{
@@ -27,6 +29,14 @@ func main() {
 						Name:    ptr.To("ghost"),
 						Repo:    ptr.To("oci://registry-1.docker.io/bitnamicharts"),
 						Version: ptr.To("25.0.4"),
+					},
+					// No cloud load balancer: the in-tree controller's Classic
+					// ELB leaves its security group behind when the ELB takes
+					// more than a few seconds to release it. The Ingress has no
+					// controller here; it only exercises the gate.
+					Values: &map[string]any{
+						"service": map[string]any{"type": "ClusterIP"},
+						"ingress": map[string]any{"enabled": true},
 					},
 					Wait: ptr.To(false),
 				},
@@ -70,10 +80,6 @@ func main() {
 				"instanceType": "t3.small",
 			},
 		}),
-		xr("aws.platform.upbound.io/v1alpha1", "Network", "configuration-app-network", map[string]any{
-			"id":     "configuration-app",
-			"region": "us-west-2",
-		}),
 	)
 
 	configuration := func(name, pkg string) map[string]any {
@@ -84,15 +90,32 @@ func main() {
 			"spec":       map[string]any{"package": pkg},
 		}
 	}
+	database := configuration("configuration-aws-database", "xpkg.upbound.io/upbound/configuration-aws-database:v2.1.0")
+	// v2.0.0 pins configuration-aws-network v2.0.0 and configuration-aws-eks
+	// v2.3.0 pins v2.2.0, which can't both resolve: install its other
+	// dependencies below until a release with network v2.2.0.
+	database["spec"].(map[string]any)["skipDependencyResolution"] = true
 	initResources := resourcesToItems[metav1alpha1.E2ETestSpecInitResourcesItem](
-		configuration("configuration-aws-eks", "xpkg.upbound.io/upbound/configuration-aws-eks:v2.0.0"),
-		configuration("configuration-aws-network", "xpkg.upbound.io/upbound/configuration-aws-network:v2.0.0"),
-		configuration("configuration-aws-database", "xpkg.upbound.io/upbound/configuration-aws-database:v2.0.0"),
+		configuration("configuration-aws-eks", "xpkg.upbound.io/upbound/configuration-aws-eks:v2.4.0"),
+		configuration("configuration-aws-network", "xpkg.upbound.io/upbound/configuration-aws-network:v2.2.0"),
+		database,
+		map[string]any{
+			"apiVersion": "pkg.crossplane.io/v1",
+			"kind":       "Provider",
+			"metadata":   map[string]any{"name": "upbound-provider-aws-rds"},
+			"spec":       map[string]any{"package": "xpkg.upbound.io/upbound/provider-aws-rds:v2.10.0"},
+		},
+		map[string]any{
+			"apiVersion": "pkg.crossplane.io/v1",
+			"kind":       "Function",
+			"metadata":   map[string]any{"name": "upbound-configuration-aws-databasesqlinstance"},
+			"spec":       map[string]any{"package": "xpkg.upbound.io/upbound/configuration-aws-database_sqlinstance:v2.1.0"},
+		},
 		map[string]any{
 			"apiVersion": "pkg.crossplane.io/v1",
 			"kind":       "Provider",
 			"metadata":   map[string]any{"name": "upbound-provider-family-aws"},
-			"spec":       map[string]any{"package": "xpkg.upbound.io/upbound/provider-family-aws:v2.3.0"},
+			"spec":       map[string]any{"package": "xpkg.upbound.io/upbound/provider-family-aws:v2.10.0"},
 		},
 	)
 
@@ -112,6 +135,14 @@ func main() {
 				},
 			},
 		},
+		// Not a manifest: up deletes manifests all at once, and the nodes
+		// (public subnets) lose the EC2 API with the network's routes
+		// before the EBS CSI driver detaches and deletes the volume.
+		// The workflow deletes extraResources after everything else.
+		xr("aws.platform.upbound.io/v1alpha1", "Network", "configuration-app-network", map[string]any{
+			"id":     "configuration-app",
+			"region": "us-west-2",
+		}),
 	)
 
 	test := metav1alpha1.E2ETest{
@@ -123,7 +154,7 @@ func main() {
 		Spec: &metav1alpha1.E2ETestSpec{
 			Crossplane: &metav1alpha1.E2ETestSpecCrossplane{
 				State:   ptr.To(metav1alpha1.E2ETestSpecCrossplaneStateRunning),
-				Version: ptr.To("2.0.2-up.5"),
+				Version: ptr.To("2.5.0-up.1"),
 				AutoUpgrade: &metav1alpha1.E2ETestSpecCrossplaneAutoUpgrade{
 					Channel: ptr.To(metav1alpha1.E2ETestSpecCrossplaneAutoUpgradeChannelNone),
 				},

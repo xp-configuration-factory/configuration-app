@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"maps"
 
 	"github.com/crossplane/function-sdk-go/errors"
 	"github.com/crossplane/function-sdk-go/logging"
@@ -50,23 +51,36 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 		return rsp, nil
 	}
 
-	c := composed.New()
-	if err := convertViaJSON(c, helmRelease(p)); err != nil {
-		response.Fatal(rsp, errors.Wrapf(err, "cannot convert %s", keyHelmRelease))
+	observed, err := request.GetObservedComposedResources(req)
+	if err != nil {
+		response.Fatal(rsp, errors.Wrap(err, "cannot get observed composed resources"))
 		return rsp, nil
 	}
-	desired[keyHelmRelease] = &resource.DesiredComposed{Resource: c}
+
+	resources := map[resource.Name]any{keyHelmRelease: helmRelease(p)}
+	gated, ready := gates(p, observed)
+	maps.Copy(resources, gated)
+	for name, r := range resources {
+		c := composed.New()
+		if err := convertViaJSON(c, r); err != nil {
+			response.Fatal(rsp, errors.Wrapf(err, "cannot convert %s", name))
+			return rsp, nil
+		}
+		d := &resource.DesiredComposed{Resource: c}
+		if isReady, ok := ready[name]; ok {
+			d.Ready = resource.ReadyFalse
+			if isReady {
+				d.Ready = resource.ReadyTrue
+			}
+		}
+		desired[name] = d
+	}
 
 	if err := response.SetDesiredComposedResources(rsp, desired); err != nil {
 		response.Fatal(rsp, errors.Wrap(err, "cannot set desired composed resources"))
 		return rsp, nil
 	}
 
-	observed, err := request.GetObservedComposedResources(req)
-	if err != nil {
-		response.Fatal(rsp, errors.Wrap(err, "cannot get observed composed resources"))
-		return rsp, nil
-	}
 	dxr, err := request.GetDesiredCompositeResource(req)
 	if err != nil {
 		response.Fatal(rsp, errors.Wrap(err, "cannot get desired composite resource"))
