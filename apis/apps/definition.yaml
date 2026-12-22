@@ -42,12 +42,12 @@ spec:
                     items:
                       type: string
                       enum:
-                        - "*"
-                        - Create
-                        - Observe
-                        - Update
-                        - Delete
-                        - LateInitialize
+                      - "*"
+                      - Create
+                      - Observe
+                      - Update
+                      - Delete
+                      - LateInitialize
                       default: "*"
                   providerConfigName:
                     description: Crossplane ProviderConfig to use for provisioning this resources
@@ -91,8 +91,8 @@ spec:
                         type: string
                         description: Name of the Secret holding the database credentials. It must contain the keys host, username and password, which the Helm release reads as the external database host, user and password.
                     required:
-                      - namespace
-                      - name
+                    - namespace
+                    - name
           status:
             type: object
             description: Observed state of the App, set by the composition.

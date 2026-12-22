@@ -8,7 +8,8 @@ import (
 )
 
 // fixedValues are the chart values the composition always sets. Each key
-// replaces the same top-level key of the XR's helm.values as a whole.
+// replaces the same top-level key of the XR's helm.values as a whole, except
+// service, which is a default: see serviceValues.
 func fixedValues() map[string]any {
 	return map[string]any{
 		"image": map[string]any{
@@ -25,7 +26,6 @@ func fixedValues() map[string]any {
 				"tag":        "12-debian-12-r51",
 			},
 		},
-		"service":     map[string]any{"type": "LoadBalancer"},
 		"persistence": map[string]any{"size": "10Gi"},
 		"mysql":       map[string]any{"enabled": false},
 		"externalDatabase": map[string]any{
@@ -44,6 +44,21 @@ func fixedValues() map[string]any {
 	}
 }
 
+// serviceValues is the XR's service values with the type defaulted to
+// LoadBalancer: the App's own service values win.
+func (p *parameters) serviceValues() map[string]any {
+	service := map[string]any{}
+	if given, ok := p.values["service"].(map[string]any); ok {
+		for k, val := range given {
+			service[k] = val
+		}
+	}
+	if !truthy(service["type"]) {
+		service["type"] = "LoadBalancer"
+	}
+	return service
+}
+
 // chartValues is the XR's helm.values with the fixed values over it.
 func (p *parameters) chartValues() helmv1beta1.ReleaseSpecForProviderValues {
 	v := helmv1beta1.ReleaseSpecForProviderValues{}
@@ -53,6 +68,7 @@ func (p *parameters) chartValues() helmv1beta1.ReleaseSpecForProviderValues {
 	for k, val := range fixedValues() {
 		v[k] = val
 	}
+	v["service"] = p.serviceValues()
 	return v
 }
 
