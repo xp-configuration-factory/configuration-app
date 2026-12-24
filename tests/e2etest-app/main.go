@@ -154,7 +154,7 @@ func main() {
 		Spec: &metav1alpha1.E2ETestSpec{
 			Crossplane: &metav1alpha1.E2ETestSpecCrossplane{
 				State:   ptr.To(metav1alpha1.E2ETestSpecCrossplaneStateRunning),
-				Version: ptr.To("2.5.0-up.1"),
+				Version: ptr.To("2.5.0-up.2"),
 				AutoUpgrade: &metav1alpha1.E2ETestSpecCrossplaneAutoUpgrade{
 					Channel: ptr.To(metav1alpha1.E2ETestSpecCrossplaneAutoUpgradeChannelNone),
 				},
