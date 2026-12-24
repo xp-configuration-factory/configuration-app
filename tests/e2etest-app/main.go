@@ -90,33 +90,10 @@ func main() {
 			"spec":       map[string]any{"package": pkg},
 		}
 	}
-	database := configuration("configuration-aws-database", "xpkg.upbound.io/upbound/configuration-aws-database:v2.1.0")
-	// v2.0.0 pins configuration-aws-network v2.0.0 and configuration-aws-eks
-	// v2.3.0 pins v2.2.0, which can't both resolve: install its other
-	// dependencies below until a release with network v2.2.0.
-	database["spec"].(map[string]any)["skipDependencyResolution"] = true
 	initResources := resourcesToItems[metav1alpha1.E2ETestSpecInitResourcesItem](
 		configuration("configuration-aws-eks", "xpkg.upbound.io/upbound/configuration-aws-eks:v2.4.0"),
 		configuration("configuration-aws-network", "xpkg.upbound.io/upbound/configuration-aws-network:v2.2.0"),
-		database,
-		map[string]any{
-			"apiVersion": "pkg.crossplane.io/v1",
-			"kind":       "Provider",
-			"metadata":   map[string]any{"name": "upbound-provider-aws-rds"},
-			"spec":       map[string]any{"package": "xpkg.upbound.io/upbound/provider-aws-rds:v2.11.0"},
-		},
-		map[string]any{
-			"apiVersion": "pkg.crossplane.io/v1",
-			"kind":       "Function",
-			"metadata":   map[string]any{"name": "upbound-configuration-aws-databasesqlinstance"},
-			"spec":       map[string]any{"package": "xpkg.upbound.io/upbound/configuration-aws-database_sqlinstance:v2.1.0"},
-		},
-		map[string]any{
-			"apiVersion": "pkg.crossplane.io/v1",
-			"kind":       "Provider",
-			"metadata":   map[string]any{"name": "upbound-provider-family-aws"},
-			"spec":       map[string]any{"package": "xpkg.upbound.io/upbound/provider-family-aws:v2.11.0"},
-		},
+		configuration("configuration-aws-database", "xpkg.upbound.io/upbound/configuration-aws-database:v2.1.0"),
 	)
 
 	extraResources := resourcesToItems[metav1alpha1.E2ETestSpecExtraResourcesItem](
