@@ -14,7 +14,7 @@ In this specific configuration, the API contains:
 
 - **an [App](/apis/apps/definition.yaml) custom resource type.**
 - **Composition:** Configured in [/apis/apps/composition.yaml](/apis/apps/composition.yaml), it provisions a Ghost blog deployment with helm and resources.
-- **Embedded Function:** The Composition logic is encapsulated within [embedded function](/functions/app/main.k)
+- **Embedded Function:** The Composition logic is encapsulated within [embedded function](/functions/app/fn.go)
 
 ## Deployment
 
