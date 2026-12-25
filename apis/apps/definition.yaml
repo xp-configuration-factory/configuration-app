@@ -14,6 +14,16 @@ spec:
   - name: v1alpha1
     referenceable: true
     served: true
+    additionalPrinterColumns:
+    - name: CHART
+      type: string
+      jsonPath: .spec.parameters.helm.chart.name
+    - name: CHART-VERSION
+      type: string
+      jsonPath: .spec.parameters.helm.chart.version
+    - name: DB-SECRET
+      type: string
+      jsonPath: .spec.parameters.passwordSecretRef.name
     schema:
       openAPIV3Schema:
         description: App is the Schema for the App API.
@@ -76,10 +86,29 @@ spec:
                     properties:
                       namespace:
                         type: string
+                        description: Ignored. The composition does not read this value; the Secret holding the database credentials is always read from the namespace of the App (the XR).
                       name:
                         type: string
+                        description: Name of the Secret holding the database credentials. It must contain the keys host, username and password, which the Helm release reads as the external database host, user and password.
                     required:
                     - namespace
                     - name
-                required:
-                - providerConfigName
+          status:
+            type: object
+            description: Observed state of the App, set by the composition.
+            properties:
+              releaseName:
+                type: string
+                description: Name of the Helm release, as observed on the composed Release. Unset until the Release exists.
+              releaseNamespace:
+                type: string
+                description: Namespace the Helm release is installed into.
+              chart:
+                type: string
+                description: Name of the deployed Helm chart.
+              chartVersion:
+                type: string
+                description: Version of the deployed Helm chart.
+              releaseState:
+                type: string
+                description: State of the Helm release as reported by Helm, for example deployed or failed. Unset until the release has been observed.
