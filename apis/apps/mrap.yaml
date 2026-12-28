@@ -1,0 +1,8 @@
+apiVersion: apiextensions.crossplane.io/v1alpha1
+kind: ManagedResourceActivationPolicy
+metadata:
+  name: configuration-app
+spec:
+  activate:
+  - objects.kubernetes.m.crossplane.io
+  - releases.helm.m.crossplane.io
